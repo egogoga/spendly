@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import transactions 
+from app.routers import transactions, goals  # Добавили goals
+from app.database import init_db  # Импортируем инициализацию БД
+from app.routers import transactions, goals, auth
 
 app = FastAPI(
     title="Spendly API",
@@ -8,23 +10,25 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Разрешаем запросы с других устройств 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # На этапе разработки разрешаем всем
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Тестовый эндпоинт (просто чтобы проверить, что сервер жив)
+# Создаем файл базы данных spendly.db при запуске сервера
+@app.on_event("startup")
+def on_startup():
+    init_db()
+
 @app.get("/")
 def read_root():
-    return {"status": "ok"}
+    return {"status": "ok", "message": "Сервер Spendly работает!"}
 
+# Подключаем роутеры
 app.include_router(transactions.router)
-
-@app.post("/auth/login")
-def fake_login():
-    # Временная заглушка, чтобы приложение могло войти
-    return {"access_token": "test-token", "token_type": "bearer"}
+app.include_router(goals.router)
+app.include_router(auth.router)
+app.include_router(transactions.router)
